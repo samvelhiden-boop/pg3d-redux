@@ -1,0 +1,73 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build PR (assembleRelease, arm64-v8a, no Photon AppID)
+        if: github.event_name == 'pull_request'
+        run: gradle :opg3d:assembleRelease --no-daemon --stacktrace
+
+      - name: Build trusted ref (assembleRelease, arm64-v8a)
+        if: github.event_name != 'pull_request'
+        env:
+          ORG_GRADLE_PROJECT_PHOTON_APP_ID: ${{ secrets.PHOTON_APP_ID }}
+        run: gradle :opg3d:assembleRelease --no-daemon --stacktrace
+
+      # A managed exception crossing one of our hook frames must never be
+      # handed to LLVM's incompatible generic C++ personality.
+      - name: Assert no LLVM C++ personality in our frames
+        run: |
+          set -euo pipefail
+          NDK_ROOT="${ANDROID_NDK_HOME:-}"
+          if [ -z "$NDK_ROOT" ]; then
+            NDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}/ndk"
+          fi
+          NM="$(find "$NDK_ROOT" -type f -name 'llvm-nm' | head -n 1)"
+          if [ -z "$NM" ]; then
+            echo "::error::llvm-nm not found under $NDK_ROOT — fix the path in this guard"
+            exit 1
+          fi
+          OBJS="$(find . -type f -name '*.cpp.o' -path '*opg3d.dir*')"
+          if [ -z "$OBJS" ]; then
+            echo "::error::opg3d object files not found — AGP changed the layout, fix the path in this guard"
+            exit 1
+          fi
+          echo "$OBJS"
+          if echo "$OBJS" | xargs "$NM" --undefined-only | grep -q '__gxx_personality_v0'; then
+            echo "::error::libopg3d frames reference __gxx_personality_v0 — restore -fno-exceptions"
+            exit 1
+          fi
+          echo "ok: no generic-model personality in our frames"
+
+      - name: Collect libopg3d.so
+        run: |
+          mkdir -p out
+          find opg3d/build/intermediates -path "*arm64-v8a*" -name "libopg3d.so" -exec cp -v {} out/ \;
+          test "$(find out -maxdepth 1 -type f | wc -l)" -eq 1
+          ls -la out/
+
+      - name: Upload libopg3d.so
+        uses: actions/upload-artifact@v4
+        with:
+          name: libopg3d-arm64-v8a
+          path: out/libopg3d.so
+          if-no-files-found: error
