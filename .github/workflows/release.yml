@@ -1,0 +1,25 @@
+name: release
+
+# A pushed tag vX.Y publishes the mod file with the text of RELEASE_NOTES.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          head -c 200 redux.patch | grep -aq "\"version\":\"$TAG\"" || { echo "::error::redux.patch is not $TAG"; exit 1; }
+          cp redux.patch "redux-$TAG.patch"
+          gh release create "$TAG" "redux-$TAG.patch" --verify-tag --prerelease \
+            --title "Redux ${TAG#v} (тестовая версия)" --notes-file RELEASE_NOTES.md
