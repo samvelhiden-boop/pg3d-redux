@@ -1,0 +1,653 @@
+# Redux weapon attribute table (Pixel Gun 3D 23.1.3)
+# Phone path: /storage/emulated/0/Android/data/com.pixel.gun3d/files/redux-weapons.txt
+# Changes apply after a full restart of the game (no APK rebuild).
+#
+#   <weapon_tag> icons+ Name,Name     add attribute icons
+#   <weapon_tag> icons- Name,Name     remove attribute icons
+#   <weapon_tag> set field=value ...  set WeaponSounds bool/int/float fields
+#   dump <weapon_tag> ...             log all values of these weapons when loaded
+#
+# Only simple attributes are supported: no attributes that need their own
+# projectile, prefab or animation (rockets, harpoon, polymorph, teleport, ...).
+
+# Step 1: read the donors' original values. Open each one in the armory once
+# (or use it in a match); the values go to the log.
+#OFF dump siege_minigun boar_roar
+
+# Siege Minigun: keeps Minigun + ReloadingDamage, gets
+#   Shotgun (from ultimatum), ThroughEnemies + CriticalDamage + SlowTheTarget
+#   + hidden MarkingEnemies (from sleipnir), BoostDamageTeammate (from
+#   end_of_fairytale). MarkingEnemies is hidden, so it gets no icon.
+siege_minigun icons+ DamageBoostAfterKill,Shotgun,ThroughEnemies,CriticalDamage,SlowTheTarget
+
+# Step 2: values copied from the donors (device dump 2026-11-26).
+# ThroughEnemies   <- sleipnir         bulletBreakout=true
+# SlowTheTarget    <- sleipnir         isSlowdown, coeff 0.75, 2 s, stacks up to 5
+# MarkingEnemies   <- sleipnir         enemyMarker + enemyMarkerWhenShot (hidden, no icon)
+# CriticalDamage   <- sleipnir         criticalHitChance=10 (criticalHitCoef is already 2)
+# Shotgun          <- ultimatum        isShotGun=true (countShots 15 is the same on both)
+# BoostDamageTeammate <- end_of_fairytale  teammateDamageBoostBuff=true
+#                                      (radius 5, x1.2, 2 s are already the same)
+siege_minigun set bulletBreakout=true
+siege_minigun set isSlowdown=true slowdownCoeff=0.75 slowdownTime=2 isSlowdownStack=true maxStack=5
+siege_minigun set enemyMarker=true enemyMarkerWhenShot=true
+siege_minigun set criticalHitChance=10
+siege_minigun set isShotGun=true
+siege_minigun set teammateDamageBoostBuff=false
+# 2026-12-06 mix: Siege Minigun + Boar's Roar + End of Fairytale + Sleipnir,
+# hidden attributes included and shown as icons.
+# Blind   <- end_of_fairytale  isBlindEffect, 2 s
+# Zoom    <- sleipnir (hidden Scoped)  isZooming, scopeNum 10, fov 18.5
+# MarkingEnemies <- sleipnir (hidden, now with icon)
+# LifeSteal    <- boar_roar  isDamageHeal, 0.1 (hidden)
+# DamageSphere <- boar_roar  aura = isFrostSword, x2 within radius 4
+siege_minigun icons+ Automatic,MarkingEnemies,Blind,Zoom,LifeSteal,DamageSphere
+siege_minigun set isBlindEffect=true isBlindEffectTime=2
+siege_minigun set isZooming=true scopeNum=10 fieldOfViewZomm=18.5
+siege_minigun set isDamageHeal=true damageHealMultiplier=0.1
+siege_minigun set isFrostSword=true frostDamageMultiplier=2 frostRadius=4
+# The red aura circle is part of Boar's Roar's model: copy it (needs v11.19).
+siege_minigun child-from boar_roar Ground_circle
+#OFF anims siege_minigun
+
+# --- Reflected Santa Sword (reflected_santa_sword) ---
+# Remove SuperKick (super punch) + Rockets; add Dash + Barrier (donor
+# x_mas_spirits_defender) and DamageReflection (donor bone_saur_sword).
+# Step 1: dump the sword and the donors (open each one in the armory once).
+#OFF dump reflected_santa_sword x_mas_spirits_defender bone_saur_sword runic_sentinel
+# Dump result (2026-11-26):
+#   sword icons: Melee,SuperKick,Rockets; super punch = bazookaUltimateShoot=true
+#   x_mas_spirits_defender icons: ChargingShot,Shield,Barrier (no Dash in 23.1.3)
+#   Barrier = isDamageAbsorption, DamageReflection = isDamageReflection,
+#   both scaled by damageReflectionValue (runic_sentinel has both at 0.1).
+#OFF reflected_santa_sword icons- SuperKick,Rockets
+#OFF reflected_santa_sword icons+ Barrier,DamageReflection
+#OFF reflected_santa_sword set bazookaUltimateShoot=false
+#OFF reflected_santa_sword set isDamageAbsorption=true isDamageReflection=true damageReflectionValue=0.1
+# Dash: donor still to dump (sly_wolf / temple_claws / moonblades)
+#OFF dump sly_wolf temple_claws moonblades
+# Dash test (2026-11-26): FAILED. Values applied (isCharging, chargeTime,
+# dashMaxImpulse from moonblades) but the sword never dashed: in 23.1.3 dash is
+# a charged-attack lunge, and the sword has no charge animation/controller.
+# Removed; do not give dash to weapons that cannot charge.
+
+# --- Animation research (read-only): which clips do the sword and the scythe have?
+#OFF anims reflected_santa_sword thermal_scythe moonblades
+#OFF dump thermal_scythe
+
+# --- Reflected Santa Sword: animations + dash from Thermal Ultra Scythe ---
+# Clip paths are bone names; the sword's rig differs from the scythe's only by
+# names, so the sword's bones are renamed to the scythe's before its clips are
+# copied in (Idle, Walk, Shoot, Reload, Empty, Loading, Charge).
+#OFF reflected_santa_sword rename reflected_santa_sword=thermal_scythe FPS_PLAYER_Arm_left=FPS_PLAYER_Arm_Left
+#OFF reflected_santa_sword anims-from thermal_scythe
+# Charge/dash values of thermal_scythe (device dump 2026-11-26).
+#OFF reflected_santa_sword icons+ SpurtIfFullCharged
+#OFF reflected_santa_sword set isCharging=true useOneAmmoOnCHarge=true chargeTime=1.1 dashMaxImpulse=60 meleeAttackTimeModifier=0.55
+
+# 2026-11-26: user asked to restore the original Reflected Santa Sword;
+# all its rules above are disabled (#OFF), so the sword is stock again.
+
+# --- Ice Club (ice_club) as donor for Reflected Santa Sword: read its values first
+#OFF dump ice_club
+anims ice_club
+# Ice Club dump (2026-11-26): icons AreaDamage,SlowTheTarget,SequentialExplosions.
+#   Slow: isSlowdown, coeff 0.8, 2 s.  Area/explosion path: isRoundMelee +
+#   useAngleForRoundMelee, radius 14, angle 9, range 14 (a long narrow strip),
+#   isShotMelee=true. The sword keeps its own SuperKick + Rockets.
+reflected_santa_sword icons+ AreaDamage,SlowTheTarget,SequentialExplosions
+reflected_santa_sword set isSlowdown=true slowdownCoeff=0.8 slowdownTime=2
+reflected_santa_sword set isRoundMelee=true useAngleForRoundMelee=true radiusRoundMelee=14 meleeAngle=9 range=14
+# isShotMelee makes each swing use ammo, and the sword has none (ammoInClip=0,
+# maxAmmo=0; pickups add nothing). Give it Ice Club's clip and make it unlimited.
+#OFF reflected_santa_sword set isUnlimitedAmmo=true ammoInClip=1 InitialAmmo=11 maxAmmo=23
+# 2026-11-26: isShotMelee removed: the game counts ammo from the ItemRecord
+# (zeros for the sword), not from WeaponSounds, so every swing said out of ammo.
+
+# Spikes research: dump strings + ItemRecord of Ice Club and the sword
+#OFF dump ice_club reflected_santa_sword
+# Spikes (2026-11-26 dump with v10.1): Ice Club has isShotMelee=true in BOTH the
+# weapon and its ItemRecord; its explosion is "Explosion1" (sword: "Explosion1511",
+# the super-punch blast). Give the sword shot-melee in both places, unlimited ammo
+# in both, and Ice Club's explosion so the strip shows Ice Club's projectiles.
+reflected_santa_sword record-set isShotMelee=true isUnlimitedAmmo=true
+reflected_santa_sword set isShotMelee=true isUnlimitedAmmo=true ammoInClip=1 InitialAmmo=11 maxAmmo=23
+# "Out of ammo" check before a shot-melee swing reads ItemRecord.AmmoInClipWithoutEffects
+# (0 for the sword); unlimited flags do not bypass it. Give the record a clip of 1
+# and a practically endless reserve.
+reflected_santa_sword record-set ammoInClip=1 initialAmmo=9999 maxAmmo=9999
+# Still out of ammo: ItemRecord ammo getters ask BalanceController by item index
+# (e.g. clip size 0x4719E1C), and the sword's index has no ammo there. Answer the
+# sword's balance ammo lookups with Ice Club's numbers (needs v10.2).
+reflected_santa_sword balance-from ice_club
+# Super-punch blast restored (no bazookaExplosionName change): Explosion1 is not the spikes.
+# Spikes research: log asset paths; swing Ice Club once in a match.
+#OFF trace-loads
+# Ice Club's spikes are its on-ground effect (OnGroundWeaponEffects/Weapon1111_OnGroundEffect);
+# the sword loads OnGroundWeaponEffects/Weapon1511_OnGroundEffect instead. Swap (needs v10.4).
+reflected_santa_sword ground-effect-from ice_club
+
+# --- Demon Sword (demon_sword): ranged attack from Bow of Spirits (bow_of_spirit),
+# ammo system from Disconnector (disconnector, a melee that fires a projectile).
+# Step 1 (2026-12-05): dump all three; open each one in the armory once.
+#OFF dump demon_sword
+#OFF anims demon_sword bow_of_spirit disconnector
+# Dump result (2026-12-05):
+#   demon_sword   Weapon709, melee: isMelee=true, no projectile, no ammo, icons Melee.
+#   disconnector  Weapon964, the melee that shoots: isMelee=false + isShotMelee=true
+#                 + bazooka=true, rocketNum=964; ammo clip 12 / start 15 / max 30
+#                 (record ammo is 0: the game asks BalanceController by item index).
+#   bow_of_spirit Weapon841: bazooka, rocketNum=841 (red waves, piercing is in the
+#                 projectile itself), Explosion725 radius 2, bazookaDelay 0.7,
+#                 range 70, lifesteal = isDamageHeal (damageHealMultiplier 0.1).
+# Step 2: Demon Sword shoots like Disconnector, with the bow's projectile, and
+# uses Disconnector's ammo. Its own damage, model and swing animation are kept.
+demon_sword icons- Melee
+demon_sword icons+ SingleShot,ThroughEnemies,LifeSteal
+demon_sword set isMelee=false isShotMelee=true bazooka=true rocketNum=841
+demon_sword set bazookaExplosionName=Explosion725 bazookaExplosionRadius=2 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0 bazookaDelay=0.7 range=70 meleeAngle=8
+demon_sword set isDamageHeal=true damageHealMultiplier=0.1
+demon_sword set ammoInClip=12 InitialAmmo=15 maxAmmo=30
+demon_sword record-set isMelee=false isShotMelee=true rocketNum=841 bazookaExplosionName=Explosion725
+demon_sword balance-from disconnector
+
+# --- Destruction System (destruction_system): MultipleShots from
+# Demolition Exoskeleton (demolition_exosceleton, 4 rockets per shot).
+# Step 1 (2026-12-05): dump both; open each one in the armory once.
+#OFF dump destruction_system
+# Dump result (2026-12-05):
+#   destruction_system      Weapon755, rocket 755, clip 1 / start 4 / max 6,
+#                           countInSeriaBazooka=1, stepTimeInSeriaBazooka=0.2,
+#                           icons Rockets,AreaDamage,Zoom
+#   demolition_exosceleton  Weapon713, rocket 713, countInSeriaBazooka=4,
+#                           stepTimeInSeriaBazooka=0.1, one ammo per volley
+#                           (useAmmoForEachRocketInSeriaBazooka=false on both),
+#                           icons SeveralMissiles,AreaDamage,Zoom
+# Step 2: Destruction System fires a volley of 4 of its own rockets per shot,
+# 0.1 s apart, still one ammo per volley. Damage/radius/rocket stay its own.
+destruction_system icons- Rockets
+destruction_system icons+ SeveralMissiles
+#OFF destruction_system set countInSeriaBazooka=4 stepTimeInSeriaBazooka=0.1 useAmmoForEachRocketInSeriaBazooka=false
+# 2026-12-05: user confirmed in a match: volley of 4 rockets works.
+
+# --- Christmas Ultimatum (last_christmas): MultipleShots from Rocket Hands
+# (rocket_hand, 2 rockets per shot) and ChainDamage from Heart of Volcano
+# (heart_of_volcano). Step 1 (2026-12-05): dump all three.
+#OFF dump last_christmas rocket_hand heart_of_volcano
+# Dump result (2026-12-05): neither ability is a WeaponSounds field.
+#   last_christmas    Weapon675, rocket 106 (the tree + ClusterBomb), clip 4/8/12
+#   rocket_hand       Weapon828, rocket 828, countInSeriaBazooka=1: its pair of
+#                     rockets is inside the projectile prefab Rocket_828
+#   heart_of_volcano  Weapon797, rocket 797, icons ChainShot,Burning,AreaDamage;
+#                     only isPoisoning (burning) differs -> the chain is on Rocket_797
+# MultipleShots: a volley of 2 of its own trees per shot (same mechanism that
+# works on destruction_system), 0.05 s apart so they leave almost together.
+last_christmas icons+ SeveralMissiles,ChainShot
+last_christmas set countInSeriaBazooka=2 stepTimeInSeriaBazooka=0.05 useAmmoForEachRocketInSeriaBazooka=false
+# ChainDamage: dump the projectiles (needs v11.7); fire each weapon once in a match.
+#OFF rocket-dump 106 797 828
+# 2026-12-05: user confirmed 2 trees per shot.
+# Projectile dumps (v11.8, RocketSettings.Awake):
+#   Rocket_106 (tree)  typeFly=28 (cluster bomb), clusters 4 x Rocket_109, x0.35, r4,
+#                      countJumpLightning=2 (unused by this type)
+#   Rocket_797 (HoV)   typeFly=9 (Lightning = chain), countJumpLightning=3,
+#                      raduisDetectTargetLightning=5, + DamageFromMegabullet component
+# ChainDamage: the tree becomes a chain projectile (Heart of Volcano: 3 jumps,
+# radius 5). User confirmed 2026-12-05: chain works AND the cluster explosions stay.
+rocket-set 106 RocketSettings.typeFly=9 RocketSettings.countJumpLightning=3 RocketSettings.raduisDetectTargetLightning=5
+
+# --- Overseer (warden): WallBreak + 10x zoom from Sniper Exoskeleton
+# (Sniper_Exoskeleton). Step 1 (2026-12-05): dump both.
+#OFF dump warden Sniper_Exoskeleton
+# Dump result (2026-12-05):
+#   warden              Weapon916, icons SingleShot,XRayVision,Zoom; fieldOfViewZomm=15
+#                       (8x, zoomShop 8), zoomXray, scopeNum 4
+#   Sniper_Exoskeleton  Weapon712, icons SingleShot,WallBreak,Zoom;
+#                       WallBreak = bulletSuperBreakout=true; fieldOfViewZomm=12 (10x)
+# Step 2: Overseer shoots through walls and zooms 10x; keeps its own scope,
+# thermal X-ray, damage and spread.
+warden icons+ WallBreak
+warden set bulletSuperBreakout=true fieldOfViewZomm=12 zoomShop=10
+warden record-set zoomShop=10
+# 2026-12-05: user confirmed in a match: Overseer shoots through walls.
+
+# --- Jet Spear (jet_spear): mobility 100. Step 1 (2026-12-05): dump it.
+#OFF dump jet_spear
+# Dump result (2026-12-05): speedModifier=1.1, armory shows Mobility 65.
+# Mobility 100 for the weapon in hand (value of double_cashback):
+jet_spear set speedModifier=1.3
+# Probe result: the armory still shows 65 with speedModifier 1.3, so the
+# Mobility number does not come from speedModifier. Donor with Mobility 100:
+# double_cashback (melee, suggested by the user). Dump both.
+#OFF dump jet_spear double_cashback
+# Dump result (2026-12-05): double_cashback (armory Mobility 100) has
+# speedModifier=1.3; jet_spear has 1.1 (Mobility 65). The armory panel reads
+# the prefab, so the probe above only changed the weapon in hand. Mobility 100 =
+# speedModifier 1.3 on both the weapon in hand and its prefab (needs v11.9).
+jet_spear prefab-set speedModifier=1.3
+# 2026-12-05: prefab-set did not change the armory number either (still 65).
+# Probe the per-index balance getters for the Mobility source (v11.10, diagnostic).
+#OFF probe-balance jet_spear double_cashback
+# Probe result: BalanceController 0x4719D70 = armory Mobility (65 / 100) and
+# 0x4719CB8 = speed multiplier (1.1 / 1.3), both by item index. Take both from
+# double_cashback (needs v11.10). The WeaponSounds/prefab speedModifier stay 1.3 too.
+jet_spear mobility-from double_cashback
+# 2026-12-05: user confirmed: the armory shows Mobility 100 for Jet Spear.
+
+# --- Headhunter Pistols (headhunter_pistols): WallBreak from Sniper Exoskeleton
+# (bulletSuperBreakout=true, already dumped for the Overseer buff). 2026-12-05.
+#OFF dump headhunter_pistols
+headhunter_pistols icons+ WallBreak
+headhunter_pistols set bulletSuperBreakout=true
+# 2026-12-05: user confirmed in a match: Headhunter Pistols shoot through walls.
+
+# --- Battle Mech gadget (gadget_mech): SingleShot + WallBreak + Burning and a
+# faster fire rate for the mech's gun. Step 1 (2026-12-05): find the mech gun
+# (it has no item record); needs v11.11.
+#OFF trace-weapons
+# Trace result: the Battle Mech gun has no item record; it loads as the
+# GameObject 'MechGunPoint' -> address @MechGunPoint. Dump it.
+#OFF dump @MechGunPoint
+#OFF anims @MechGunPoint
+# Dump result (2026-12-05): MechGunPoint fires two barrels in turn (isDoubleShot),
+# clips Shoot1/Shoot2 0.23 s, clip 12 / 24 / 84, no icons, no record (no balance).
+# It stays automatic; SingleShot is added as an icon only.
+@MechGunPoint icons+ SingleShot,WallBreak,Bleeding
+@MechGunPoint set bulletSuperBreakout=true isPoisoning=true poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5
+%gadget_mech icons+ SingleShot,WallBreak,Bleeding
+%gadget_mech icons- Automatic
+# Fire rate: play the shoot clips twice as fast (needs v11.12).
+@MechGunPoint anim-speed Shoot1=2 Shoot2=2
+# 2026-12-05: Bleeding, not Burning. No DOT-kind field exists on WeaponSounds;
+# the kind follows the Bleeding icon in the effect list (icons+ above).
+# Bleed values from headhunter_pistols. Gadget card icons: "%<gadgetId>" (v11.14).
+#OFF dump heart_of_volcano headhunter_pistols @MechGunPoint
+# The gadget card's icons (only "Automatic") come from the gadget item, not the
+# mech gun: list the gadget class to find its icon list (v11.13 diagnostic).
+#OFF class-info *oison
+
+# --- Reflector (bright_reflector), 2026-12-06: AreaDamage, ChainShot,
+# ThroughEnemies, CriticalDamage, Burning. Step 1: dump donors.
+# Dump 2026-12-06: every ChainShot donor is a projectile weapon (chain lives in
+# the rocket); Reflector is a hitscan railgun (railgun=true, 5 ricochet rays).
+# poisonType: 2 = Burning (heart_of_volcano, Asteroid), 1 = default.
+#OFF dump bright_reflector Chain_electro_cannon neon_lighting lamp_revolver Asteroid electro_blast_pistol heart_of_volcano
+bright_reflector icons+ AreaDamage,ChainShot,CriticalDamage,Burning
+bright_reflector set criticalHitChance=10
+bright_reflector set isPoisoning=true poisonType=2 poisonCount=3 poisonDamageMultiplier=0.1 poisonTime=2
+# Laser area + chain (user-confirmed 2026-12-06): explosion at the hit point
+# (bulletExplode + explosion name/radius) and isLightning for the chain.
+bright_reflector set bulletExplode=true bazookaExplosionRadius=3.5 bazookaExplosionName=Explosion770
+bright_reflector set isLightning=true
+
+# --- Cthulhu Legacy (cthulhu_legacy, melee): projectile + poison + piercing from
+# Cursed Pirate (cursed_pirate), infinite ammo like Reflected Santa Sword, range
+# from Bow of Spirits, consecutive explosions along the projectile's path
+# (RocketSettings.GradualExplosions / gradualFlyDistance / gradualExplosionsCount).
+# Step 1 (2026-12-07): dump both weapons and the projectile.
+#OFF dump cthulhu_legacy cursed_pirate bow_of_spirit
+#OFF anims cthulhu_legacy
+#OFF rocket-dump 841 780 781 782 783 784 785 786 787 788 789 790 791 792 793 794 795 796 797 798 799 800
+# Dump result (2026-12-07):
+#   cthulhu_legacy Weapon1184, round melee r4, poison 3 x 0.15 / 1.2 s, heals; its
+#                  consecutive explosions = OnGroundWeaponEffects/Weapon1184_OnGroundEffect
+#   cursed_pirate  Weapon794, shot-melee, Rocket_794, Explosion794 r1.5, delay 0.3, range 70
+#   Rocket_794 and Rocket_841 (Bow of Spirits) fly identically: typeFly 3 (piercing),
+#   startForce 190, lifeTime 7; both weapons have range 70.
+# Step 2: shoot Cursed Pirate's wave at the bow's range; own poison and healing stay.
+cthulhu_legacy icons+ Rockets,ThroughEnemies,UnlimitedAmmo
+cthulhu_legacy set isMelee=false isShotMelee=true bazooka=true rocketNum=794 bazookaDelay=0.3 range=70 meleeAngle=8
+cthulhu_legacy set bazookaExplosionName=ExplosionCthulhu bazookaExplosionRadius=3 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0 impulseForceSelf=0
+cthulhu_legacy record-set isMelee=false isShotMelee=true rocketNum=794 bazookaExplosionName=ExplosionCthulhu
+# Infinite ammo, same recipe as reflected_santa_sword.
+cthulhu_legacy set isUnlimitedAmmo=true ammoInClip=1 InitialAmmo=12 maxAmmo=24
+cthulhu_legacy record-set isUnlimitedAmmo=true ammoInClip=1 initialAmmo=9999 maxAmmo=9999
+cthulhu_legacy balance-from cursed_pirate
+# Trail of explosions along the flight (user-confirmed 2026-12-07; shared projectile:
+# Cursed Pirate gets it too).
+# gradualFlyDistance = length of the WHOLE trail (the wave also ends there), count = explosions
+# on it: 70 m / 35 = one per 2 m. Stock interval = distance / speed / count (0x3437AAC).
+rocket-set 794 RocketSettings.GradualExplosions=true RocketSettings.gradualFlyDistance=70 RocketSettings.gradualExplosionsCount=35
+#OFF class-info RocketSettings Rocket
+# The trail uses the sword's own explosions (needs v11.16): its made-up explosion
+# name loads the sword's on-ground effect; Cursed Pirate's explosion if that fails.
+asset-alias Explosions/ExplosionCthulhu OnGroundWeaponEffects/Weapon1184_OnGroundEffect Explosions/Explosion794
+# Drop these explosions onto the floor under the wave (needs v11.17).
+# 90 = the pitch the stock game gives on-ground effects (v11.18); 0.05 = lift.
+ground-snap Explosions/ExplosionCthulhu 90 0.05
+
+# --- Laser Bouncer (LaserBouncer_1): catch up with Reflector, donors G00dC0de
+# (good_code) and Alien Bouncer (alien_bounser). Step 1 (2026-12-07): dump them.
+#OFF dump LaserBouncer_1 good_code alien_bounser
+#OFF anims LaserBouncer_1 good_code alien_bounser
+#OFF probe-balance LaserBouncer_1 alien_bounser
+# Dump result: Reflector's twin (railgun, 5 ricochet rays). Shoot clip 1.5 s / G00dC0de
+# 0.4 s; damage coefficient 0.55 / Alien Bouncer 0.75; capacity 6.
+LaserBouncer_1 icons+ KilledTargetExplode,SingleShot
+LaserBouncer_1 set isKilledTargetExplode=true killedTargetExplosionRadiusDamage=4 killedTargetExplosionRadiusDamageSelf=1 killedTargetExplosionDamageMultiplier=2 explosionNameForKilledTarget=Explosion1238
+# Real fire rate: the Shoot clip 3.75x faster; the odd field is the shot interval (clip + 0.05).
+LaserBouncer_1 anim-speed Shoot=3.75
+LaserBouncer_1 set 丌丌丏丏丗东丂丝丅=0.45
+LaserBouncer_1 firerate-from good_code
+LaserBouncer_1 balance-from good_code
+LaserBouncer_1 mobility-from good_code
+LaserBouncer_1 set speedModifier=1.15
+LaserBouncer_1 damage-from alien_bounser
+
+# --- Turret gadget (gadget_turret): endless, cooldown 20, piercing, area damage,
+# shotgun. Step 1 (2026-12-07): class layout.
+#OFF class-info TurretController TurretController_Minigun TurretController_Tower BalanceController 丞丏丂下丗丘业丆万 东不万专下丐下一丝
+# v11.21: endless (a turret leaves only when destroyed), cooldown 20 s, 5 rays per
+# shot, up to 3 enemies behind the first, splash 3 m (enemies only). Card icons.
+%gadget_turret gadget-set cooldown=20 duration=99999
+%gadget_turret icons+ ThroughEnemies,AreaDamage,Shotgun
+turret-shot pellets=5 spread=5 pierce=3 area=3
+
+# ===== 2026-12-08 (needs v11.23) =====
+# Values read from the prefabs: poisonType 1 poison, 2 burning, 3 bleeding.
+# --- Christmas Ultimatum: the chain shot (typeFly 9) had cost it the rocket jump.
+rocket-jump 106
+last_christmas set bazookaImpulseRadius=6 speedModifier=1.2
+last_christmas mobility-set 80 1.2
+# --- Destruction System: Rocket Hands' pair of rockets, jump values and all.
+# x2 damage, since the 4-rocket volley is gone.
+destruction_system set rocketNum=828 bazookaImpulseRadius=6 impulseForceSelf=133.4 speedModifier=1.2
+destruction_system record-set rocketNum=828
+destruction_system mobility-set 80 1.2
+destruction_system damage-mult 2
+# --- Mammoth: see through walls when scoped (like Overseer), hidden
+mammoth set zoomXray=true xRayType=0
+# --- Viking: shoots through walls, hidden
+Viking set bulletSuperBreakout=true
+# --- Advanced Scout Rifle, Eliminator X2: area damage (no self damage or push)
+advanced_scout_rifle icons+ AreaDamage
+advanced_scout_rifle set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+advanced_scout_rifle_l icons+ AreaDamage
+advanced_scout_rifle_l set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+eliminator_z2 icons+ AreaDamage
+eliminator_z2 set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+# --- Debts Collector: shoots through walls
+debts_collector icons+ WallBreak
+debts_collector set bulletSuperBreakout=true
+# --- Dual Anger: shoots through walls; hidden bleeding
+dual_anger icons+ WallBreak
+dual_anger set bulletSuperBreakout=true isPoisoning=true poisonType=3 poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5
+# --- Dual Cryo Pistols: homing again (typeFly 10 = AutoTarget)
+dual_cryo_pistols icons+ AutoHoming
+rocket-set 677 RocketSettings.typeFly=10 RocketSettings.raduisDetectTarget=15
+# --- Enchanted Blades (magic_blades), Festive Guitar: three directions
+magic_blades set countInSeriaBazooka=3 stepTimeInSeriaBazooka=0 fanRocketShoot=true fangAngle=10 useAmmoForEachRocketInSeriaBazooka=false
+magic_blades icons+ SeveralMissiles
+festive_guitar set countInSeriaBazooka=3 stepTimeInSeriaBazooka=0 fanRocketShoot=true fangAngle=10 useAmmoForEachRocketInSeriaBazooka=false
+# --- Cyborg Hands: burning + slow shown; shotgun + weakening hidden
+cyborg_hands icons+ Burning,SlowTheTarget
+cyborg_hands set isShotGun=true isPoisoning=true poisonType=2 poisonCount=3 poisonDamageMultiplier=0.1 poisonTime=2
+cyborg_hands set isSlowdown=true slowdownCoeff=0.75 slowdownTime=2 isWeaknessEffect=true weaknessEffectTime=3
+# --- Offensive Rocket System: 6 rockets per shot (stock 3)
+offensive_rocket_system set countInSeriaBazooka=6 stepTimeInSeriaBazooka=0.1 useAmmoForEachRocketInSeriaBazooka=false
+offensive_rocket_system_l set countInSeriaBazooka=6 stepTimeInSeriaBazooka=0.1 useAmmoForEachRocketInSeriaBazooka=false
+# --- One-shot kills
+warden damage-mult 10
+mammoth damage-mult 10
+Anti-Champion_Rifle damage-mult 10
+bright_reflector damage-mult 10
+LaserBouncer_1 damage-mult 10
+alien_bounser damage-mult 10
+thunderer damage-mult 10
+sharp_flame damage-mult 10
+percival_n_lamorak damage-mult 10
+ultimatum damage-mult 10
+neclaces_ice_king damage-mult 10
+gems_power damage-mult 10
+# no self-kill by their own explosions
+bright_reflector set bazookaExplosionRadiusSelf=0
+gems_power set bazookaExplosionRadiusSelf=0
+
+# ===== 2026-12-08, evening =====
+# Rage = DamageBoostAfterKill (stock donors fatal_decorator, spring_snatcher:
+# +10% per kill, 4 kills). Ours: +20% per kill, up to 5 kills (+100%).
+# --- Siege Minigun: no reload damage, no ally boost; Rage
+siege_minigun icons- ReloadingDamage,BoostDamageTeammate
+siege_minigun set isIncreasedDamageFromKill=true damageMultiplier=0.2 maxStackIncreasedDamage=5
+# --- Gem Power: Rage + unlimited ammo
+gems_power icons+ UnlimitedAmmo,DamageBoostAfterKill
+gems_power set isUnlimitedAmmo=true isIncreasedDamageFromKill=true damageMultiplier=0.2 maxStackIncreasedDamage=5
+gems_power record-set isUnlimitedAmmo=true
+# --- Terror Spreader: hidden shotgun. It fires arrows (stock fan of 3), so:
+# 7 arrows in a tight fan per shot, still one ammo.
+terror_spreader set countInSeriaBazooka=7 fangAngle=4 useAmmoForEachRocketInSeriaBazooka=false
+# --- Aloha! Boom Boom!: area damage
+alloha_boom icons+ AreaDamage
+alloha_boom set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+# --- Large-Caliber Machine Gun: wall break
+large_machinegun icons+ WallBreak
+large_machinegun set bulletSuperBreakout=true
+# --- Healing Carp: Healing (icon); hidden: heals teammates, healing area
+healing_carp icons+ Healing
+healing_carp set healer=true healingArea=true healingHimSelf=true radiusHealing=5
+# --- Sword & Shield: damage reflection, damage sphere (Boar's Roar values + circle)
+Sword_and_Shield icons+ DamageReflection,DamageSphere
+Sword_and_Shield set isDamageReflection=true damageReflectionValue=0.25 isFrostSword=true frostDamageMultiplier=2 frostRadius=4
+Sword_and_Shield child-from boar_roar Ground_circle
+%gadget_firemushroom icons+ Burning,DamageBoostAfterKill
+%gadget_petbooster icons+ DamageBoostAfterKill
+%gadget_petbooster gadget-set duration=99999
+# Sharp Flame: mobility 100 (double_cashback speed)
+sharp_flame mobility-set 100 1.3
+sharp_flame set speedModifier=1.3
+
+# ===== 2026-12-10: Judge on Stinger 3000 =====
+# Step 1: dump the host and the controlled-flight donor
+#OFF dump stinger_3000 controlled_drone_system
+# Step 2: the Stinger 3000 rocket (921) flies like the drone system one, steered by the player
+#OFF rocket-dump 921 1549
+rocket-set 921 RocketSettings.typeFly=26 RocketSettings.startForce=35
+# Test: the drone system rocket and camera flags on the Stinger 3000
+#OFF stinger_3000 set rocketNum=1549 isCameraInCenter=true raycastOnRocketFire=true
+#OFF stinger_3000 record-set rocketNum=1549
+rocket-camera 921 0,0.5,-2.5
+
+# ===== 2026-12-10, list 2: dump first =====
+#OFF dump Autoaim_RocketlauncherBuy Stormtrooper_Exoskeleton hand_gatling Dual_shotguns_1 RitualRevolvers sword_of_shadows elder_force_saber poison_darts royal_cobra_spirit third_eye royale_sniper_rifle jet_spear chipping_whip siege_mode_glove royale_revolver fatal_melter laser_assistant anime_schtye poseidon_trident morgana revolver_sniper_rifle Champion_Solar_Cannon gloves_of_power huge_boy bigbuddy corn_launcher
+# Values: poisonType 2 burning, 3 bleeding; damage sphere = isFrostSword (Chipping Whip: 0.05, 3 m)
+# --- Stinger (Autoaim_RocketlauncherBuy): homing missile back (typeFly 10 = AutoTarget)
+Autoaim_RocketlauncherBuy icons- GuidedAmmunition
+Autoaim_RocketlauncherBuy icons+ AutoHoming
+rocket-set 21 RocketSettings.typeFly=10 RocketSettings.raduisDetectTarget=15
+# --- Siege Mode Gauntlet: homing missiles back
+siege_mode_glove icons- GuidedAmmunition
+siege_mode_glove icons+ AutoHoming
+rocket-set 1176 RocketSettings.typeFly=10 RocketSettings.raduisDetectTarget=15
+# --- Stormtrooper Exoskeleton: attacking aura
+Stormtrooper_Exoskeleton icons+ DamageSphere
+Stormtrooper_Exoskeleton set isFrostSword=true frostDamageMultiplier=0.1 frostRadius=4
+# --- Hand Gatling: bleeding; hidden damage boost for allies
+hand_gatling icons+ Bleeding
+hand_gatling set isPoisoning=true poisonType=3 poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5 teammateDamageBoostBuff=true
+# --- Dual Shotguns: burning (super burning strength, hidden)
+Dual_shotguns_1 icons+ Burning
+Dual_shotguns_1 set isPoisoning=true poisonType=2 poisonCount=5 poisonDamageMultiplier=0.25 poisonTime=2
+# --- Ritual Revolvers: wall break; hidden rage, area damage, x2 damage
+#     (keeps its own burning: a weapon has one damage-over-time kind)
+RitualRevolvers icons+ WallBreak
+RitualRevolvers set bulletSuperBreakout=true isIncreasedDamageFromKill=true damageMultiplier=0.2 maxStackIncreasedDamage=5
+RitualRevolvers set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+RitualRevolvers damage-mult 2
+# --- Sword of Shadows: full charge hits much harder (chargeMax 8 -> 40); hidden crits
+# sword_of_shadows: x10 damage and sure crits at full charge are in gadget_buffs (v11.51)
+# --- Dark Force Saber (elder_force_saber), Chipping Whip: mobility 100
+elder_force_saber mobility-set 100 1.3
+elder_force_saber set speedModifier=1.3
+chipping_whip mobility-set 100 1.3
+chipping_whip set speedModifier=1.3
+# --- Poison Darts: hidden piercing (keeps its poison: one damage-over-time kind)
+poison_darts set bulletBreakout=true
+# --- Royal Cobra Spirit, Third Eye, Royal Revolver: wall break; Royal Sniper Rifle: hidden
+royal_cobra_spirit icons+ WallBreak
+royal_cobra_spirit set bulletSuperBreakout=true railgunStopAtWall=false
+third_eye icons+ WallBreak
+third_eye set bulletSuperBreakout=true
+royale_revolver icons+ WallBreak
+royale_revolver set bulletSuperBreakout=true
+royale_sniper_rifle set bulletSuperBreakout=true
+# --- Jet Spear: hidden damage sphere (Chipping Whip's)
+jet_spear set isFrostSword=true frostDamageMultiplier=0.05 frostRadius=3
+# --- Laser Assistant: area damage; hidden wall break, shields penetration
+laser_assistant icons+ AreaDamage
+laser_assistant set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+laser_assistant set bulletSuperBreakout=true ignoreBarrier=true ignoreReflector=true
+laser_assistant anim-speed Shoot*=3
+# --- One-shot kills again
+anime_schtye damage-mult 10
+poseidon_trident damage-mult 10
+morgana damage-mult 10
+royale_sniper_rifle damage-mult 10
+royale_revolver damage-mult 10
+revolver_sniper_rifle damage-mult 10
+third_eye damage-mult 10
+Champion_Solar_Cannon damage-mult 10
+gloves_of_power damage-mult 10
+huge_boy damage-mult 10
+bigbuddy damage-mult 10
+corn_launcher damage-mult 10
+# --- Gadgets (card + times; the effects themselves need code)
+%gadget_armor_regeneration gadget-set duration=99999
+%gadget_armor_regeneration icons+ Healing
+%gadget_cybersamurai icons+ ArmorBonus
+%gadget_demon_stone icons+ Burning
+# --- Morgana: Mammoth's clip (16); hidden piercing, shields penetration, blinding
+morgana balance-from mammoth
+morgana set bulletBreakout=true ignoreBarrier=true ignoreReflector=true isBlindEffect=true isBlindEffectTime=2
+
+# ===== 2026-12-10, list 3: dump first =====
+#OFF dump brutal_thinner mordred ronin battle_kusarigama sharp_snowflake heavy_sniper_rifle reaper eternal_light mayor_trophy_revolver armadillo goo_substance_scythe magic_blades
+# "Super burning" = burning (poisonType 2) with x2.5 damage and longer: 5 ticks x 0.25
+# --- Brutal Thinner: hidden area damage back (explosion 1 m -> 3 m); it already fires rockets
+brutal_thinner set bazookaExplosionRadius=3 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+rocket-set 1000 RocketSettings.isAreaDamage=true
+# --- Mordred: hidden super burning, area damage (a flamethrower: no 3-way fan)
+mordred set poisonCount=5 poisonDamageMultiplier=0.25 poisonTime=2.5
+mordred set bulletExplode=true bazookaExplosionRadius=3 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+# --- Ronin: hidden super burning, area damage
+ronin set poisonCount=5 poisonDamageMultiplier=0.25 poisonTime=2.5
+ronin set bulletExplode=true bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+# --- Battle Kusarigama: hidden bleeding
+battle_kusarigama set isPoisoning=true poisonType=3 poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5
+# --- Sharp Snowflake: slows; hidden area damage
+sharp_snowflake icons+ SlowTheTarget
+sharp_snowflake set isSlowdown=true slowdownCoeff=0.75 slowdownTime=2
+sharp_snowflake set bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+rocket-set 111 RocketSettings.isAreaDamage=true
+# --- Anime Scythe: fire rate 85 (shown and real), mobility 85
+anime_schtye set fireRateShop=85
+anime_schtye record-set fireRateShop=85
+anime_schtye anim-speed Shoot*=1.15
+anime_schtye mobility-set 85 1.2
+anime_schtye set speedModifier=1.2
+# --- Royal Sniper Rifle: hidden life steal, area damage, piercing
+royale_sniper_rifle set isDamageHeal=true damageHealMultiplier=0.1 bulletBreakout=true
+royale_sniper_rifle set bulletExplode=true bazookaExplosionName=Explosion770 bazookaExplosionRadius=2.5 bazookaExplosionRadiusSelf=0 bazookaImpulseRadius=0
+# --- Heavy Sniper Rifle: wall break back
+heavy_sniper_rifle icons+ WallBreak
+heavy_sniper_rifle set bulletSuperBreakout=true
+# --- Reaper: life steal; hidden shields penetration
+reaper icons+ LifeSteal
+reaper set isDamageHeal=true damageHealMultiplier=0.1 ignoreBarrier=true ignoreReflector=true
+# --- Eternal Light: hidden wall break
+eternal_light set bulletSuperBreakout=true railgunStopAtWall=false
+# --- One-shot kills again
+mayor_trophy_revolver damage-mult 10
+armadillo damage-mult 10
+goo_substance_scythe damage-mult 10
+# --- Gadgets
+%gadget_christmastreeturret gadget-set duration=99999
+# Thrown gadgets are weapons named after the gadget (@gadget_fraggrenade seen in a match)
+#OFF dump @gadget_ninjashurickens @gadget_pandorabox @gadget_dragonwhistle
+@gadget_ninjashurickens set countInSeriaBazooka=6 stepTimeInSeriaBazooka=0 fanRocketShoot=true fangAngle=8 useAmmoForEachRocketInSeriaBazooka=false
+@gadget_dragonwhistle set isPoisoning=true poisonType=2 poisonCount=5 poisonDamageMultiplier=0.25 poisonTime=2.5
+# SuperBurning (wiki): burning that ignores fire resistance. The DOT code skips a
+# fire-immune victim unless the params flag +0x1C is set; the weapon side is
+# isIgnoreIgnoreDamage. Check against jet_dragon / flaming_reckoning_day.
+Dual_shotguns_1 set isIgnoreIgnoreDamage=true
+mordred set isIgnoreIgnoreDamage=true
+ronin set isIgnoreIgnoreDamage=true
+@gadget_dragonwhistle set isIgnoreIgnoreDamage=true
+#OFF dump jet_dragon flaming_reckoning_day
+# --- Anime Scythe: armory fire rate 85 (number, v11.51 firerate-set); hidden multiple shots
+anime_schtye firerate-set 85
+anime_schtye set countInSeriaBazooka=3 stepTimeInSeriaBazooka=0 fanRocketShoot=true fangAngle=10 useAmmoForEachRocketInSeriaBazooka=false
+
+# ===== 2026-12-12, list 4: dump first =====
+#OFF dump leaders_butterfly Candy_Baton werewolf_paws one_punch_glove gangsta_shield triple_musket disruptive_howitzer anti_aircraft_module excalibur thermal_mecha_knife thermal_scythe digital_pad
+# --- Leader's Butterfly, Candy Baton, Werewolf Paws (hidden shields penetration): mobility 100
+leaders_butterfly mobility-set 100 1.3
+leaders_butterfly set speedModifier=1.3
+Candy_Baton mobility-set 100 1.3
+Candy_Baton set speedModifier=1.3
+werewolf_paws mobility-set 100 1.3
+werewolf_paws set speedModifier=1.3 ignoreBarrier=true ignoreReflector=true
+# --- Gangsta Shield: hidden wall break
+gangsta_shield set bulletSuperBreakout=true
+# --- Disruptive Howitzer: hidden wall break and piercing; one shot
+disruptive_howitzer set bulletSuperBreakout=true bulletBreakout=true
+disruptive_howitzer damage-mult 10
+# --- Anti-Aircraft Module: homing back
+anti_aircraft_module icons- GuidedAmmunition
+anti_aircraft_module icons+ AutoHoming
+rocket-set 1453 RocketSettings.typeFly=10 RocketSettings.raduisDetectTarget=15
+# --- Excalibur: clip 100 (Siege Minigun's ammo), shotgun; the rest hidden.
+# Absorption (stock) and reflection share damageReflectionValue.
+excalibur balance-from siege_minigun
+excalibur icons+ Shotgun
+excalibur set isShotGun=true ammoInClip=100
+excalibur set isPoisoning=true poisonType=2 poisonCount=3 poisonDamageMultiplier=0.1 poisonTime=2
+excalibur set isSlowdown=true slowdownCoeff=0.75 slowdownTime=2 isWeaknessEffect=true weaknessEffectTime=3
+excalibur set isGadgetDisabler=true gadgetDisableTime=2 teammateDamageBoostBuff=true
+excalibur set isFrostSword=true frostDamageMultiplier=0.1 frostRadius=4
+excalibur set isDamageReflection=true damageReflectionValue=0.25
+# --- Thermal Mecha Knife: mobility 100; hidden dash (Thermal Ultra Scythe's impulse), weakening, double jump; one shot
+thermal_mecha_knife mobility-set 100 1.3
+thermal_mecha_knife set speedModifier=1.3 isDash=true dashMaxImpulse=60 isDoubleJump=true isWeaknessEffect=true weaknessEffectTime=3
+thermal_mecha_knife damage-mult 10
+# --- Digital Drawing Pad: one shot
+digital_pad damage-mult 10
+# One-Punch Gauntlet (always super) and Triple Musket (fan) are in gadget_buffs
+
+# ===== 2026-12-13: Dark Woods Spirit Set (set bonus "vampire" is in code, v11.52) =====
+#OFF dump bloody_terror_axe sacrificial_altar terror_spreader
+# --- Bloody Terror Axe: mobility 100; hidden bleeding, rage
+bloody_terror_axe mobility-set 100 1.3
+bloody_terror_axe set speedModifier=1.3 isPoisoning=true poisonType=3 poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5
+bloody_terror_axe set isIncreasedDamageFromKill=true damageMultiplier=0.2 maxStackIncreasedDamage=5
+# --- Sacrificial Altar: life steal; hidden bleeding, weakening, bigger explosion
+sacrificial_altar icons+ LifeSteal
+sacrificial_altar set isDamageHeal=true damageHealMultiplier=0.15 isWeaknessEffect=true weaknessEffectTime=3
+sacrificial_altar set isPoisoning=true poisonType=3 poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5
+sacrificial_altar set bazookaExplosionRadius=4 bazookaExplosionRadiusSelf=0
+# --- Terror Spreader: mobility 85; hidden bleeding, shots through walls
+terror_spreader mobility-set 85 1.2
+terror_spreader set speedModifier=1.2 bulletSuperBreakout=true
+terror_spreader set isPoisoning=true poisonType=3 poisonCount=4 poisonDamageMultiplier=0.08 poisonTime=1.5
+rocket-set 1635 RocketSettings.throughWalls=true
+
+# ===== 2026-12-14: Exoskeletons Set + Exo Pilot Set (both set bonuses are in code, v11.52) =====
+#OFF dump Sniper_Exoskeleton demolition_exosceleton hitman_exoskeleton berserk_exoskeleton engineer_exoskeleton
+# --- Storm Trooper: meant to kill in 7 hits (as in 2019); hidden piercing, shields penetration
+Stormtrooper_Exoskeleton set bulletBreakout=true ignoreBarrier=true ignoreReflector=true
+Stormtrooper_Exoskeleton damage-mult 1.3
+# --- Hitman: hidden super burning, crits
+hitman_exoskeleton set isIgnoreIgnoreDamage=true criticalHitChance=20 poisonCount=5 poisonDamageMultiplier=0.25
+# --- Berserk: mobility 100; hidden life steal, rage
+berserk_exoskeleton mobility-set 100 1.3
+berserk_exoskeleton set speedModifier=1.3 isDamageHeal=true damageHealMultiplier=0.15
+berserk_exoskeleton set isIncreasedDamageFromKill=true damageMultiplier=0.2 maxStackIncreasedDamage=5
+# --- Engineer: heals teammates; hidden damage boost for them
+engineer_exoskeleton icons+ TeammateHealing
+engineer_exoskeleton set healer=true healingArea=true healingHimSelf=true radiusHealing=5 teammateDamageBoostBuff=true
+# --- Sniper: one shot; hidden piercing
+Sniper_Exoskeleton set bulletBreakout=true
+Sniper_Exoskeleton damage-mult 10
+# --- Demolition: homing rockets; hidden weakening
+demolition_exosceleton icons+ AutoHoming
+demolition_exosceleton set isWeaknessEffect=true weaknessEffectTime=3
+rocket-set 713 RocketSettings.typeFly=10 RocketSettings.raduisDetectTarget=15

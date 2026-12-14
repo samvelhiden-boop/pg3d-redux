@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Gun 3D: Redux — установка</title>
+<style>
+:root { color-scheme: light dark; --accent: #d9480f; }
+body { font: 17px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+h1 { font-size: 1.7rem; line-height: 1.2; }
+li { margin: .5rem 0; }
+label.button, a.button { display: block; text-align: center; background: var(--accent); color: #fff; font-weight: 600;
+  padding: .9rem; border-radius: .5rem; cursor: pointer; text-decoration: none; margin: 1rem 0; }
+input:focus-visible + label { outline: 3px solid currentColor; outline-offset: 3px; }
+input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; }
+#status { min-height: 3rem; }
+.error { color: #e03131; }
+code { overflow-wrap: anywhere; }
+.test { border: 2px solid var(--accent); border-radius: .5rem; padding: .7rem .9rem; }
+.note { font-size: .92rem; opacity: .85; }
+</style>
+</head>
+<body>
+<h1>Pixel Gun 3D: Redux <span id="version"></span></h1>
+<p>Фанатский мод для Pixel Gun 3D 23.1.3: новый баланс оружия, умные боты, работающие режимы, онлайн через Photon.
+Самой игры здесь нет: страница добавляет мод в твой оригинальный APK прямо на телефоне. Файл никуда не отправляется.</p>
+<p class="test"><b>Тестовая версия.</b> Игра с нуля и матчи между живыми игроками ещё проверяются, возможны вылеты и потеря прогресса.</p>
+<ol>
+<li>Нужен телефон с Android 5.1 или новее и 64-битным процессором (arm64) и оригинальный APK игры
+<b>23.1.3 (268411), arm64-v8a</b>, одним файлом .apk.</li>
+<li>Выбери этот файл:
+<input type="file" id="file" accept=".apk,application/vnd.android.package-archive"><label class="button" for="file">Выбрать оригинальный APK</label></li>
+<li>Сохрани готовый Redux и установи его. Если стоит обычная Pixel Gun 3D, её придётся сначала удалить:
+подписи разные. <b>Вместе с ней удалится прогресс, который хранится на телефоне.</b></li>
+</ol>
+<div id="status" role="status"></div>
+<p class="note">Обновления Redux ставятся поверх, прогресс остаётся. Все начинают с нуля: оружие нужно заработать.</p>
+<p class="note">Неофициальный некоммерческий проект, не связан с Cubic Games. К официальным серверам мод не подключается.
+Исходный код мода открыт под GPLv3, он лежит в репозитории этой страницы.</p>
+<script>
+const status = document.getElementById('status'), input = document.getElementById('file');
+const say = (text, error) => { status.textContent = text; status.className = error ? 'error' : ''; };
+const hash = async blob => [...new Uint8Array(await crypto.subtle.digest('SHA-256', await blob.arrayBuffer()))]
+  .map(b => b.toString(16).padStart(2, '0')).join('');
+const patch = (async () => {
+  const answer = await fetch('redux.patch');
+  if (!answer.ok) throw new Error('Не удалось скачать мод. Обнови страницу.');
+  const data = await answer.arrayBuffer();
+  if (new TextDecoder().decode(data.slice(0, 8)) !== 'REDUXP1\n') throw new Error('Файл мода повреждён. Обнови страницу.');
+  const size = new DataView(data).getUint32(8, true);
+  const header = JSON.parse(new TextDecoder().decode(data.slice(12, 12 + size)));
+  document.getElementById('version').textContent = header.version;
+  return { header, bytes: data.slice(12 + size) };
+})();
+patch.catch(e => say(e.message, true));
+let url;
+input.addEventListener('change', async () => {
+  const file = input.files[0];
+  if (!file) return;
+  input.disabled = true;
+  try {
+    say('Проверяю файл…');
+    const { header, bytes } = await patch;
+    if (file.size !== header.source.size || await hash(file) !== header.source.sha256)
+      throw new Error('Это другой файл. Нужен неизменённый APK 23.1.3 (268411) arm64-v8a, размер '
+        + header.source.size.toLocaleString('ru') + ' байт.');
+    say('Собираю Redux…');
+    const parts = [];
+    let at = 0;
+    for (const op of header.ops) {
+      if (op[0] === 1) parts.push(file.slice(op[1], op[1] + op[2]));
+      else { parts.push(bytes.slice(at, at + op[1])); at += op[1]; }
+    }
+    const apk = new Blob(parts, { type: 'application/vnd.android.package-archive' });
+    if (apk.size !== header.target.size || await hash(apk) !== header.target.sha256)
+      throw new Error('Сборка не совпала с проверочной суммой. Попробуй ещё раз.');
+    if (url) URL.revokeObjectURL(url);
+    url = URL.createObjectURL(apk);
+    const link = document.createElement('a');
+    link.className = 'button'; link.href = url;
+    link.download = 'redux-' + header.version + '.apk'; link.textContent = 'Сохранить Redux ' + header.version;
+    say('Готово, файл проверен.');
+    status.append(link);
+  } catch (e) { say(e.message || String(e), true); }
+  finally { input.disabled = false; input.value = ''; }
+});
+</script>
+</body>
+</html>
