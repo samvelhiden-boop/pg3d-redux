@@ -17,6 +17,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Gradle 8.11.1 does not run on the newest Java that a runner may default to.
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install the pinned NDK and CMake
+        run: |
+          set -euo pipefail
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          MANAGER="$(find "$SDK/cmdline-tools" -name sdkmanager | sort | tail -n 1)"
+          yes 2>/dev/null | "$MANAGER" --licenses > /dev/null || true
+          "$MANAGER" --install "platforms;android-35" "ndk;27.3.13750724" "cmake;3.31.5" > /dev/null
+
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
@@ -24,13 +39,23 @@ jobs:
 
       - name: Build PR (assembleRelease, arm64-v8a, no Photon AppID)
         if: github.event_name == 'pull_request'
-        run: gradle :opg3d:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :opg3d:assembleRelease --no-daemon 2>&1 | tee build.log || {
+            echo "::error::$(grep -E -A6 'error:|went wrong|CMake Error|FATAL' build.log | head -n 30 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          }
 
       - name: Build trusted ref (assembleRelease, arm64-v8a)
         if: github.event_name != 'pull_request'
         env:
           ORG_GRADLE_PROJECT_PHOTON_APP_ID: ${{ secrets.PHOTON_APP_ID }}
-        run: gradle :opg3d:assembleRelease --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle :opg3d:assembleRelease --no-daemon 2>&1 | tee build.log || {
+            echo "::error::$(grep -E -A6 'error:|went wrong|CMake Error|FATAL' build.log | head -n 30 | cut -c1-300 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          }
 
       # A managed exception crossing one of our hook frames must never be
       # handed to LLVM's incompatible generic C++ personality.
