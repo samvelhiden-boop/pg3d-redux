@@ -32,3 +32,6 @@ gradle/
 gradlew
 gradlew.bat
 tools/__pycache__/
+
+# the installer app is published as it is
+!Redux-Installer.apk

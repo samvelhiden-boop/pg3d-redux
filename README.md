@@ -6,6 +6,10 @@ Open-source (GPLv3) mod for **Pixel Gun 3D 23.1.3** (Android, `arm64-v8a`): the 
 
 ## Установка (для игроков)
 
+**Проще всего:** скачай [Redux-Installer.apk](https://samvelhiden-boop.github.io/pg3d-redux/Redux-Installer.apk), установи и делай, что он подскажет. Он один раз попросит оригинальный APK игры (ссылка есть внутри), соберёт Redux и откроет установку. Через него же ставятся обновления.
+
+**Без приложения:**
+
 1. Скачай оригинальный APK **23.1.3 (268411), arm64-v8a** с [APKMirror](https://www.apkmirror.com/apk/pixel-gun-3d/pixel-gun-3d-pocket-edition/pixel-gun-3d-pocket-edition-23-1-3-release/) (83 648 951 байт). Устанавливать его не нужно.
 2. Открой с телефона **[страницу-установщик](https://samvelhiden-boop.github.io/pg3d-redux/)** и выбери этот файл. Мод добавится к нему прямо в браузере, файл никуда не отправляется.
 3. Сохрани готовый APK и установи. Обычную Pixel Gun 3D сначала придётся удалить, вместе с ней удалится её прогресс на телефоне.
@@ -53,6 +57,8 @@ apksigner sign --ks my.keystore --out redux.apk aligned.apk
 python tools/release/make_patch.py original.apk redux.apk v12.0 redux.patch
 ```
 
+**Installer app:** `gradle -p installer :app:assembleRelease`, then zipalign and sign. It installs only an APK whose SHA-256 is in `redux.patch` and whose certificate is the one in `MainActivity.java`; change `SITE` and `REDUX_CERT` for a build of your own.
+
 ## Diagnostics
 
 All runtime logs go to the `OPG3D` logcat tag:
@@ -76,6 +82,8 @@ The AppID is logged only as a length and a fingerprint.
 
 ```text
 index.html, redux.patch       # the installer page and the mod it applies
+Redux-Installer.apk           # the installer app, built from installer/
+installer/                    # its source: plain Java, no libraries
 opg3d/src/main/cpp/
 ├── main.cpp                  # loading, init thread, list of enabled modules
 ├── net_lock_2313.h           # blocks the official servers

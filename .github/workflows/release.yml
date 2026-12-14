@@ -1,12 +1,16 @@
 name: release
 
-# A pushed tag vX.Y publishes the mod file with the text of RELEASE_NOTES.md.
+# Publishes the version named in redux.patch with the text of RELEASE_NOTES.md,
+# or updates that release when one of these files changes.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [redux.patch, RELEASE_NOTES.md, Redux-Installer.apk, .github/workflows/release.yml]
 
 permissions:
   contents: write
+
+concurrency: release
 
 jobs:
   release:
@@ -16,10 +20,15 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          head -c 200 redux.patch | grep -aq "\"version\":\"$TAG\"" || { echo "::error::redux.patch is not $TAG"; exit 1; }
-          cp redux.patch "redux-$TAG.patch"
-          gh release create "$TAG" "redux-$TAG.patch" --verify-tag --prerelease \
-            --title "Redux ${TAG#v} (тестовая версия)" --notes-file RELEASE_NOTES.md
+          tag=$(head -c 200 redux.patch | grep -aoP '"version":"\Kv[0-9][0-9.]*(?=")')
+          cp redux.patch "redux-$tag.patch"
+          title="Redux ${tag#v} (тестовая версия)"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file RELEASE_NOTES.md
+            gh release upload "$tag" Redux-Installer.apk "redux-$tag.patch" --clobber
+          else
+            gh release create "$tag" Redux-Installer.apk "redux-$tag.patch" --target "$GITHUB_SHA" \
+              --prerelease --title "$title" --notes-file RELEASE_NOTES.md
+          fi
